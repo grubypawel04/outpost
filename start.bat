@@ -31,7 +31,11 @@ if not exist "outpost.db" (
     echo [3/4] Baza outpost.db juz istnieje.
 )
 
-echo [4/4] Start serwera: http://localhost:8000   (dokumentacja API: http://localhost:8000/docs)
+rem pierwszy wolny port od 8000 (inny program moze juz uzywac 8000)
+for /f %%p in ('".venv\Scripts\python.exe" -m scripts.free_port') do set "PORT=%%p"
+if not defined PORT set "PORT=8000"
+
+echo [4/4] Start serwera: http://localhost:%PORT%   (dokumentacja API: http://localhost:%PORT%/docs)
 echo.
 echo Konta demonstracyjne (haslo dla wszystkich: Outpost2026!):
 echo   wlasciciel@szybkikurier.pl  - wlasciciel + dyspozytor
@@ -41,6 +45,6 @@ echo   wlasciciel@expressnowa.pl   - wlasciciel innej firmy
 echo.
 echo Zatrzymanie serwera: Ctrl+C w tym oknie.
 echo.
-if not defined OUTPOST_NO_BROWSER start "" cmd /c "timeout /t 3 /nobreak >nul & start http://localhost:8000"
-".venv\Scripts\python.exe" -m uvicorn app.main:create_app --factory --port 8000
+if not defined OUTPOST_NO_BROWSER start "" cmd /c "timeout /t 3 /nobreak >nul & start http://localhost:%PORT%"
+".venv\Scripts\python.exe" -m uvicorn app.main:create_app --factory --port %PORT%
 pause
