@@ -18,7 +18,14 @@ i minimalna/optymalna liczba kurierów, aut i powierzchni magazynu**.
 | `tests/` | testy pytest (domena, API, regresja) |
 | `wyniki_testow/` | wyniki testów v0.1 i v0.2, protokół testów ręcznych, różnice w kodzie |
 
-## Uruchomienie (Windows, Python 3.12+)
+## Szybki start (Windows)
+
+Wymagany zainstalowany Python 3.12+. Kliknij dwukrotnie **`start.bat`** – skrypt utworzy środowisko `.venv`,
+zainstaluje zależności, przy pierwszym uruchomieniu założy bazę z danymi demonstracyjnymi, uruchomi
+serwer i otworzy przeglądarkę na http://localhost:8000. Konta demonstracyjne wypisuje w oknie
+(hasło dla wszystkich: `Outpost2026!`). `reset_bazy.bat` usuwa bazę, żeby zacząć od nowa.
+
+## Uruchomienie ręczne (Windows, Python 3.12+)
 
 ```powershell
 python -m venv .venv
