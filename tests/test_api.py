@@ -108,7 +108,7 @@ def test_plan_for_14_days(client, owner_a):
     assert r.status_code == 200, r.text
     days = r.json()["days"]
     assert len(days) == 14
-    assert date.fromisoformat(days[0]["day"]) == date(2026, 7, 1) + timedelta(days=140)
+    assert date.fromisoformat(days[0]["day"]) == max(date(2026, 7, 1) + timedelta(days=140), date.today())
     assert all(d["couriers_opt"] >= 0 and d["area_opt"] >= d["area_min"] for d in days)
 
 

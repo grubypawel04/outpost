@@ -1,0 +1,66 @@
+@import "@fontsource-variable/inter";
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --color-brand-50: #fff7eb;
+  --color-brand-100: #ffecd0;
+  --color-brand-200: #ffd59c;
+  --color-brand-300: #ffb85c;
+  --color-brand-400: #ff9f2e;
+  --color-brand-500: #f28c00;
+  --color-brand-600: #d97300;
+  --color-brand-700: #b35a00;
+  --color-brand-800: #8a4500;
+  --color-brand-900: #5c2e00;
+  --color-sun-400: #ffd54f;
+  --color-sun-500: #ffc107;
+  --color-ink-950: #0b0b0c;
+  --color-ink-900: #121214;
+  --color-ink-800: #1b1b1e;
+  --color-ink-700: #26262a;
+  --color-ink-600: #34343a;
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -12px rgb(0 0 0 / 0.12);
+  --animate-in: in 0.22s ease-out;
+  --animate-slide: slide 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes slide {
+  from { transform: translateX(32px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; }
+  body { @apply bg-stone-50 text-ink-900 dark:bg-ink-950 dark:text-stone-100; font-feature-settings: "cv11", "ss01"; }
+  ::selection { @apply bg-brand-200 text-ink-900; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-brand-500; }
+  input, select, textarea { @apply text-inherit; }
+}
+
+@utility card {
+  @apply rounded-2xl border border-stone-200/80 bg-white shadow-soft dark:border-ink-700 dark:bg-ink-900;
+}
+@utility input {
+  @apply h-10 w-full rounded-xl border border-stone-300 bg-white px-3 text-sm transition placeholder:text-stone-400
+    focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 focus:outline-none
+    dark:border-ink-600 dark:bg-ink-800 dark:placeholder:text-stone-500;
+}
+@utility label {
+  @apply mb-1.5 block text-xs font-medium text-stone-600 dark:text-stone-400;
+}
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area { position: absolute; inset: 0; }
+}

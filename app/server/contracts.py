@@ -101,6 +101,70 @@ class CostPoint(BaseModel):
     expected_cost: float
 
 
+class SeriesPoint(BaseModel):
+    day: date
+    parcels: int
+
+
+class ForecastPoint(BaseModel):
+    day: date
+    value: float
+    low: float
+    high: float
+
+
+class ForecastOut(BaseModel):
+    history: list[SeriesPoint]
+    forecast: list[ForecastPoint]
+    sigma: float
+
+
+class TenantSettings(BaseModel):
+    """Cennik i zasoby firmy (kwoty w groszach)."""
+    name: str = Field(min_length=2, max_length=120)
+    price_s: int = Field(ge=0)
+    price_m: int = Field(ge=0)
+    price_l: int = Field(ge=0)
+    local_prefixes: str = Field(pattern=r"^\s*\d{2}(\s*,\s*\d{2})*\s*$")
+    remote_surcharge: int = Field(ge=0)
+    cod_surcharge: int = Field(ge=0)
+    couriers_available: int = Field(ge=0, le=1000)
+    vans_available: int = Field(ge=0, le=1000)
+    warehouse_m2: float = Field(ge=0, le=100000)
+    courier_capacity: int = Field(ge=1, le=1000)
+    courier_day_cost: float = Field(ge=0)
+    shortage_cost: float = Field(ge=0)
+
+    model_config = {"from_attributes": True}
+
+
+class TomorrowOut(BaseModel):
+    day: date
+    forecast: float
+    couriers_min: int
+    couriers_opt: int
+    vans_opt: int
+    area_opt: float
+    warnings: list[str]
+
+
+class DashboardOut(BaseModel):
+    tenant_name: str
+    orders_total: int
+    by_status: dict[str, int]
+    orders_30d: int
+    revenue_30d_grosze: int
+    cod_30d_grosze: int
+    delivery_success_rate: float | None
+    couriers_available: int
+    vans_available: int
+    warehouse_m2: float
+    tomorrow: TomorrowOut | None
+    days_with_warnings: int
+    mape_percent: float | None
+    recent: list[OrderOut]
+
+
 class ErrorOut(BaseModel):
     detail: str
     field: str | None = None

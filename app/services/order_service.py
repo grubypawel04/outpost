@@ -54,8 +54,16 @@ class OrderService:
             raise NotFound(f"zamówienie {order_id}")
         return o
 
-    def list(self, tenant_id: str) -> list[Order]:
-        return self.orders.list(tenant_id)
+    def list(self, tenant_id: str, limit: int = 100, offset: int = 0, status: str | None = None,
+             text: str | None = None) -> tuple[list[Order], int]:
+        if status:
+            Status(status)  # nieznany status -> ValueError (422)
+        return (self.orders.list(tenant_id, limit, offset, status, text),
+                self.orders.count(tenant_id, status, text))
+
+    def history(self, tenant_id: str, order_id: int):
+        self.get(tenant_id, order_id)
+        return self.orders.history(order_id)
 
     def change_status(self, tenant_id: str, order_id: int, new: str) -> Order:
         o = self.get(tenant_id, order_id)

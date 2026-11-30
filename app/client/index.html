@@ -1,102 +1,21 @@
 <!doctype html>
 <html lang="pl">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Outpost – panel firmy kurierskiej</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <header>
-    <strong>Outpost</strong>
-    <span id="who"></span>
-    <nav id="nav" hidden>
-      <button data-view="orders">Zamówienia</button>
-      <button data-view="planning" data-roles="owner,dispatcher">Planowanie zasobów</button>
-      <button data-view="tracking">Śledzenie</button>
-      <button id="logout">Wyloguj</button>
-    </nav>
-  </header>
-
-  <main>
-    <!-- Logowanie -->
-    <section id="view-login" class="card narrow">
-      <h1>Logowanie</h1>
-      <form id="login-form">
-        <label>E-mail <input name="email" type="email" required autocomplete="username"></label>
-        <label>Hasło <input name="password" type="password" required autocomplete="current-password"></label>
-        <button type="submit">Zaloguj</button>
-        <p class="error" id="login-error"></p>
-      </form>
-      <p class="hint">Śledzenie przesyłki bez logowania: <a href="#" id="go-tracking">sprawdź status</a></p>
-    </section>
-
-    <!-- Zamówienia (F1) -->
-    <section id="view-orders" hidden>
-      <div class="card" id="order-card" data-roles="owner,dispatcher,customer_service,shop">
-        <h2>Nowe zamówienie</h2>
-        <form id="order-form" class="grid">
-          <label>Odbiorca <input name="receiver" required></label>
-          <label>Telefon (9 cyfr) <input name="phone" required></label>
-          <label>Kod pocztowy <input name="zip" placeholder="30-001" required></label>
-          <label>Gabaryt
-            <select name="size"><option>S</option><option selected>M</option><option>L</option></select>
-          </label>
-          <label>Waga [kg] <input name="weight_kg" inputmode="decimal" value="1,0" required></label>
-          <label>Pobranie [zł] <input name="cod" inputmode="decimal" value="0" placeholder="np. 45,50"></label>
-          <div class="actions">
-            <button type="button" id="quote-btn">Wyceń</button>
-            <span id="quote-result"></span>
-            <button type="submit">Utwórz zamówienie</button>
-          </div>
-          <p class="error" id="order-error"></p>
-        </form>
-      </div>
-      <div class="card">
-        <h2>Zamówienia firmy</h2>
-        <table>
-          <thead><tr><th>Numer</th><th>Odbiorca</th><th>Kod</th><th>Gabaryt</th><th>Cena</th><th>Status</th><th>Zmień status</th></tr></thead>
-          <tbody id="orders-body"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- Planowanie (F11) -->
-    <section id="view-planning" hidden>
-      <div class="card">
-        <h2>Plan zasobów na 14 dni</h2>
-        <form id="plan-form" class="inline">
-          <label>Symulacja „co jeśli”: wolumen ×
-            <input name="factor" type="number" step="0.05" min="0.1" max="3" value="1.00">
-          </label>
-          <button type="submit">Przelicz</button>
-          <span id="accuracy"></span>
-        </form>
-        <p class="error" id="plan-error"></p>
-        <table>
-          <thead><tr><th>Dzień</th><th>Prognoza</th><th>Kurierzy min / opt</th><th>Auta min / opt</th><th>Magazyn m² min / opt</th><th>Ostrzeżenia</th></tr></thead>
-          <tbody id="plan-body"></tbody>
-        </table>
-      </div>
-      <div class="card">
-        <h2>Import historii przesyłek (CSV: RRRR-MM-DD;liczba)</h2>
-        <textarea id="csv" rows="5" placeholder="2026-11-01;1180"></textarea>
-        <button id="import-btn">Importuj</button>
-        <span id="import-result"></span>
-      </div>
-    </section>
-
-    <!-- Śledzenie (publiczne) -->
-    <section id="view-tracking" class="card narrow" hidden>
-      <h2>Śledzenie przesyłki</h2>
-      <form id="track-form" class="inline">
-        <input name="number" placeholder="OP-2026-000001-ABCD" required>
-        <button type="submit">Sprawdź</button>
-      </form>
-      <p class="error" id="track-error"></p>
-      <ol id="track-history"></ol>
-    </section>
-  </main>
-  <script src="app.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111111" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Outpost – zarządzanie firmą kurierską</title>
+    <script>
+      (function () {
+        var t = localStorage.getItem("outpost-theme");
+        if (t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark");
+      })();
+    </script>
+    <script type="module" crossorigin src="/assets/index-BFOVIBri.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-LuHNKkwO.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
 </html>

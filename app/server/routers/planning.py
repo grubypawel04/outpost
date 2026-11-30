@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from app.server.contracts import CostPoint, DayPlanOut, ImportIn, ImportOut, PlanOut
+from app.server.contracts import CostPoint, DayPlanOut, ForecastOut, ImportIn, ImportOut, PlanOut
 from app.server.deps import CurrentUser, get_session, require_roles
 from app.services.planning_service import PlanningService
 
@@ -24,6 +24,13 @@ def plan(horizon: int = Query(14, ge=1, le=28), volume_factor: float = Query(1.0
         DayPlanOut(day=d.day, forecast=round(d.forecast, 1), couriers_min=d.plan.couriers_min,
                    couriers_opt=d.plan.couriers_opt, vans_min=d.plan.vans_min, vans_opt=d.plan.vans_opt,
                    area_min=d.plan.area_min, area_opt=d.plan.area_opt, warnings=d.plan.warnings) for d in days])
+
+
+@router.get("/forecast", response_model=ForecastOut)
+def forecast_chart(days_back: int = Query(56, ge=7, le=365), horizon: int = Query(14, ge=1, le=28),
+                   volume_factor: float = Query(1.0, gt=0, le=3),
+                   user: CurrentUser = Depends(require_roles(*PLAN_ROLES)), s: Session = Depends(get_session)):
+    return PlanningService(s).forecast_view(user.tenant, days_back, horizon, volume_factor)
 
 
 @router.get("/accuracy")

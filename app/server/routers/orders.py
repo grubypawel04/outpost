@@ -1,5 +1,5 @@
 """Endpointy zamówień (F1) i publicznego śledzenia."""
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from app.domain.orders import NewOrder
@@ -28,8 +28,18 @@ def create(body: OrderIn, user: CurrentUser = Depends(require_roles(*CREATE_ROLE
 
 
 @router.get("/orders", response_model=list[OrderOut])
-def list_orders(user: CurrentUser = Depends(require_roles(*CREATE_ROLES, *STATUS_ROLES)), s: Session = Depends(get_session)):
-    return OrderService(s).list(user.tenant)
+def list_orders(response: Response, status: str | None = None, q: str | None = Query(None, max_length=60),
+                limit: int = Query(100, ge=1, le=500), offset: int = Query(0, ge=0),
+                user: CurrentUser = Depends(require_roles(*CREATE_ROLES, *STATUS_ROLES)), s: Session = Depends(get_session)):
+    items, total = OrderService(s).list(user.tenant, limit, offset, status, q)
+    response.headers["X-Total-Count"] = str(total)
+    return items
+
+
+@router.get("/orders/{order_id}/history", response_model=list[HistoryItem])
+def order_history(order_id: int, user: CurrentUser = Depends(require_roles(*CREATE_ROLES, *STATUS_ROLES)),
+                  s: Session = Depends(get_session)):
+    return OrderService(s).history(user.tenant, order_id)
 
 
 @router.get("/orders/{order_id}", response_model=OrderOut)
