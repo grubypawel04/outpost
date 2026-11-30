@@ -1,0 +1,283 @@
+diff -ru -x __pycache__ v0.1/app/client/app.js app/client/app.js
+--- v0.1/app/client/app.js
++++ v0.2/app/client/app.js
+@@ -11,6 +11,15 @@
+ };
+ const zl = (grosze) => (grosze / 100).toFixed(2).replace(".", ",") + " zł";
+ 
++// Liczba wpisana po polsku („45,50”) lub z kropką. Błędny zapis zgłasza wyjątek
++// zamiast cicho zamieniać się na 0 (BUG-01).
++function parseDecimal(text, label, decimals) {
++  const t = String(text).trim().replace(/\s/g, "").replace(",", ".");
++  const re = new RegExp(`^[0-9]+([.][0-9]{1,${decimals}})?$`);
++  if (t === "" || !re.test(t)) throw new Error(`${label}: podaj liczbę, np. ${decimals === 2 ? "45,50" : "2,5"}`);
++  return Number(t);
++}
++
+ class ApiClient {
+   constructor() { this.token = sessionStorage.getItem("token"); }
+   async call(method, path, body) {
+@@ -43,11 +52,15 @@
+   static toRequest(form) {
+     return {
+       receiver: form.receiver.value, phone: form.phone.value.trim(), zip: form.zip.value.trim(),
+-      size: form.size.value, weight_kg: Number(form.weight_kg.value),
+-      cod_grosze: Math.round(Number(form.cod.value || 0) * 100),
++      size: form.size.value, weight_kg: parseDecimal(form.weight_kg.value, "Waga", 1),
++      cod_grosze: Math.round(parseDecimal(form.cod.value || "0", "Pobranie", 2) * 100),
+     };
+   }
+-  async refresh() { this.orders = await this.api.call("GET", "/api/orders"); }
++  async refresh() {
++    this.orders = [];  // przy błędzie nie pokazujemy starych danych (BUG-06)
++    this.orders = await this.api.call("GET", "/api/orders");
++  }
++  clear() { this.orders = []; }
+   quote(req) { return this.api.call("POST", "/api/orders/quote", req); }
+   async create(req) { const o = await this.api.call("POST", "/api/orders", req); await this.refresh(); return o; }
+   async changeStatus(id, status) { await this.api.call("POST", `/api/orders/${id}/status`, { status }); await this.refresh(); }
+@@ -57,11 +70,13 @@
+   constructor(api) { this.api = api; this.days = []; this.factor = 1; this.mape = null; }
+   async refresh(factor = this.factor) {
+     this.factor = factor;
++    this.days = []; this.mape = null;  // przy błędzie (np. 403) tabela ma być pusta (BUG-06)
+     const r = await this.api.call("GET", `/api/planning/plan?horizon=14&volume_factor=${factor}`);
+     this.days = r.days;
+     try { this.mape = (await this.api.call("GET", "/api/planning/accuracy?weeks=4")).mape_percent; } catch { this.mape = null; }
+   }
+   importCsv(text) { return this.api.call("POST", "/api/planning/history", { csv: text }); }
++  clear() { this.days = []; this.mape = null; this.factor = 1; }
+ }
+ 
+ class TrackingViewModel {
+@@ -79,12 +94,18 @@
+ 
+ function show(view) {
+   for (const v of ["login", "orders", "planning", "tracking"]) $(`view-${v}`).hidden = v !== view;
+-  if (view === "orders") ordersVm.refresh().then(renderOrders).catch((e) => ($("order-error").textContent = e.message));
+-  if (view === "planning") planVm.refresh().then(renderPlan).catch((e) => ($("plan-error").textContent = e.message));
++  if (view === "orders") ordersVm.refresh().then(renderOrders)
++    .catch((e) => { renderOrders(); $("order-error").textContent = e.message; });
++  if (view === "planning") planVm.refresh().then(renderPlan)
++    .catch((e) => { renderPlan(); $("plan-error").textContent = e.message; });
+ }
+ 
+ function renderHeader() {
+   $("nav").hidden = !session.me;
++  // przyciski widoczne tylko dla ról, które mają dostęp do danego ekranu
++  document.querySelectorAll("[data-roles]").forEach((b) => {
++    b.hidden = !session.me || !b.dataset.roles.split(",").some((r) => session.me.roles.includes(r));
++  });
+   $("who").textContent = session.me ? `${session.me.tenant_name} · ${session.me.email} (${session.me.roles.join(", ")})` : "";
+ }
+ 
+@@ -129,7 +150,15 @@
+     renderHeader(); show("orders");
+   } catch (err) { $("login-error").textContent = err.message; }
+ };
+-$("logout").onclick = () => { session.logout(); renderHeader(); show("login"); };
++$("logout").onclick = () => {
++  // wylogowanie czyści stan wszystkich ekranów, żeby kolejna osoba nie zobaczyła cudzych danych (BUG-06)
++  session.logout(); ordersVm.clear(); planVm.clear();
++  renderOrders(); renderPlan(); $("track-history").innerHTML = ""; $("quote-result").textContent = "";
++  for (const f of ["login-form", "order-form", "plan-form", "track-form"]) $(f).reset();  // BUG-07
++  for (const e of ["login-error", "order-error", "plan-error", "track-error", "import-result"]) $(e).textContent = "";
++  $("csv").value = "";
++  renderHeader(); show("login");
++};
+ $("go-tracking").onclick = (e) => { e.preventDefault(); show("tracking"); };
+ document.querySelectorAll("#nav [data-view]").forEach((b) => (b.onclick = () => show(b.dataset.view)));
+ 
+diff -ru -x __pycache__ v0.1/app/client/index.html app/client/index.html
+--- v0.1/app/client/index.html
++++ v0.2/app/client/index.html
+@@ -12,7 +12,7 @@
+     <span id="who"></span>
+     <nav id="nav" hidden>
+       <button data-view="orders">Zamówienia</button>
+-      <button data-view="planning">Planowanie zasobów</button>
++      <button data-view="planning" data-roles="owner,dispatcher">Planowanie zasobów</button>
+       <button data-view="tracking">Śledzenie</button>
+       <button id="logout">Wyloguj</button>
+     </nav>
+@@ -33,7 +33,7 @@
+ 
+     <!-- Zamówienia (F1) -->
+     <section id="view-orders" hidden>
+-      <div class="card">
++      <div class="card" id="order-card" data-roles="owner,dispatcher,customer_service,shop">
+         <h2>Nowe zamówienie</h2>
+         <form id="order-form" class="grid">
+           <label>Odbiorca <input name="receiver" required></label>
+@@ -42,8 +42,8 @@
+           <label>Gabaryt
+             <select name="size"><option>S</option><option selected>M</option><option>L</option></select>
+           </label>
+-          <label>Waga [kg] <input name="weight_kg" type="number" step="0.1" value="1.0" required></label>
+-          <label>Pobranie [zł] <input name="cod" type="number" step="0.01" value="0"></label>
++          <label>Waga [kg] <input name="weight_kg" inputmode="decimal" value="1,0" required></label>
++          <label>Pobranie [zł] <input name="cod" inputmode="decimal" value="0" placeholder="np. 45,50"></label>
+           <div class="actions">
+             <button type="button" id="quote-btn">Wyceń</button>
+             <span id="quote-result"></span>
+diff -ru -x __pycache__ v0.1/app/data/models.py app/data/models.py
+--- v0.1/app/data/models.py
++++ v0.2/app/data/models.py
+@@ -2,14 +2,34 @@
+ 
+ Każda tabela biznesowa ma tenant_id (firma kurierska-dzierżawca). Kwoty są w groszach.
+ """
+-from datetime import date, datetime
++from datetime import date, datetime, timezone
+ 
+ from sqlalchemy import CheckConstraint, Date, DateTime, Float, ForeignKey, Index, Integer, String, Text
++from sqlalchemy.types import TypeDecorator
+ from sqlalchemy.orm import Mapped, mapped_column, relationship
+ 
+ from .database import Base
+ 
+ 
++class UTCDateTime(TypeDecorator):
++    """Znacznik czasu przechowywany jako UTC i zawsze zwracany ze strefą UTC.
++
++    SQLite nie przechowuje strefy czasowej; bez tej klasy odczytany czas był „naiwny”
++    i klient interpretował go jako czas lokalny (BUG-02)."""
++    impl = DateTime
++    cache_ok = True
++
++    def process_bind_param(self, value, dialect):
++        if value is None:
++            return None
++        if value.tzinfo is None:
++            raise ValueError("znacznik czasu musi mieć strefę czasową")
++        return value.astimezone(timezone.utc).replace(tzinfo=None)
++
++    def process_result_value(self, value, dialect):
++        return None if value is None else value.replace(tzinfo=timezone.utc)
++
++
+ class Tenant(Base):
+     """Firma kurierska korzystająca z platformy: cennik i zasoby."""
+     __tablename__ = "tenants"
+@@ -67,7 +87,7 @@
+     cod_grosze: Mapped[int] = mapped_column(Integer, default=0)
+     price_grosze: Mapped[int] = mapped_column(Integer)
+     status: Mapped[str] = mapped_column(String(20))
+-    created_at: Mapped[datetime] = mapped_column(DateTime)
++    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+ 
+     history: Mapped[list["StatusHistory"]] = relationship(back_populates="order", order_by="StatusHistory.id")
+ 
+@@ -78,7 +98,7 @@
+     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+     order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"))
+     status: Mapped[str] = mapped_column(String(20))
+-    changed_at: Mapped[datetime] = mapped_column(DateTime)
++    changed_at: Mapped[datetime] = mapped_column(UTCDateTime)
+ 
+     order: Mapped[Order] = relationship(back_populates="history")
+ 
+@@ -101,5 +121,5 @@
+     tenant_id: Mapped[str] = mapped_column(String(40))
+     type: Mapped[str] = mapped_column(String(60))
+     payload: Mapped[str] = mapped_column(Text)
+-    created_at: Mapped[datetime] = mapped_column(DateTime)
+-    published_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
++    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
++    published_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+diff -ru -x __pycache__ v0.1/app/domain/orders.py app/domain/orders.py
+--- v0.1/app/domain/orders.py
++++ v0.2/app/domain/orders.py
+@@ -47,6 +47,15 @@
+     pass
+ 
+ 
++def normalize_phone(raw: str) -> str:
++    """Usuwa spacje, myślniki i nawiasy oraz prefiks +48/0048 (BUG-03)."""
++    digits = re.sub(r"[\s\-()]", "", raw)
++    for prefix in ("+48", "0048"):
++        if digits.startswith(prefix) and len(digits) == len(prefix) + 9:
++            digits = digits[len(prefix):]
++    return digits
++
++
+ @dataclass(frozen=True)
+ class NewOrder:
+     receiver: str
+@@ -56,6 +65,13 @@
+     weight_kg: float
+     cod_grosze: int = 0
+ 
++    @classmethod
++    def from_input(cls, receiver: str, phone: str, zip_code: str, size: str, weight_kg: float,
++                   cod_grosze: int = 0) -> "NewOrder":
++        """Tworzy zamówienie z danych wpisanych przez człowieka (normalizuje zapis)."""
++        return cls(receiver.strip(), normalize_phone(phone), zip_code.strip(), size.strip().upper(),
++                   weight_kg, cod_grosze)
++
+     def validate(self) -> None:
+         if not self.receiver.strip():
+             raise ValidationError("receiver", "pole wymagane")
+diff -ru -x __pycache__ v0.1/app/main.py app/main.py
+--- v0.1/app/main.py
++++ v0.2/app/main.py
+@@ -1,6 +1,6 @@
+ """Master: punkt startowy aplikacji – składa warstwę danych, serwer API i klienta web.
+ 
+-Uruchomienie:  uvicorn app.main:app --reload   (najpierw: python -m scripts.seed)
++Uruchomienie:  uvicorn app.main:create_app --factory   (najpierw: python -m scripts.seed)
+ """
+ import os
+ from pathlib import Path
+@@ -41,5 +41,3 @@
+     app.mount("/", StaticFiles(directory=CLIENT_DIR, html=True), name="client")
+     return app
+ 
+-
+-app = create_app()
+diff -ru -x __pycache__ v0.1/app/server/routers/orders.py app/server/routers/orders.py
+--- v0.1/app/server/routers/orders.py
++++ v0.2/app/server/routers/orders.py
+@@ -14,7 +14,7 @@
+ 
+ 
+ def _new(body: OrderIn) -> NewOrder:
+-    return NewOrder(body.receiver, body.phone, body.zip, body.size, body.weight_kg, body.cod_grosze)
++    return NewOrder.from_input(body.receiver, body.phone, body.zip, body.size, body.weight_kg, body.cod_grosze)
+ 
+ 
+ @router.post("/orders/quote", response_model=QuoteOut)
+diff -ru -x __pycache__ v0.1/app/services/auth_service.py app/services/auth_service.py
+--- v0.1/app/services/auth_service.py
++++ v0.2/app/services/auth_service.py
+@@ -1,13 +1,29 @@
+ """Uwierzytelnianie: hasła PBKDF2-SHA256 i tokeny JWT z tenant_id oraz rolami."""
+ import hashlib
+ import hmac
++import logging
+ import os
+ import secrets
+ from datetime import datetime, timedelta, timezone
+ 
+ import jwt
+ 
+-SECRET = os.environ.get("OUTPOST_SECRET", "dev-secret-zmien-w-produkcji")
++MIN_SECRET_BYTES = 32  # HS256 wymaga klucza co najmniej 256-bitowego (RFC 7518, p. 3.2)
++
++
++def _load_secret() -> str:
++    """Sekret z OUTPOST_SECRET; bez niej losowy sekret na czas działania procesu (BUG-04)."""
++    secret = os.environ.get("OUTPOST_SECRET")
++    if secret is None:
++        logging.getLogger("outpost").warning("Brak OUTPOST_SECRET – wygenerowano losowy sekret JWT "
++                                             "(tokeny stracą ważność po restarcie serwera).")
++        return secrets.token_urlsafe(48)
++    if len(secret.encode()) < MIN_SECRET_BYTES:
++        raise RuntimeError(f"OUTPOST_SECRET musi mieć co najmniej {MIN_SECRET_BYTES} bajty")
++    return secret
++
++
++SECRET = _load_secret()
+ ALGORITHM = "HS256"
+ TOKEN_HOURS = 8
+ ITERATIONS = 200_000

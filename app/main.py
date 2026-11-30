@@ -1,6 +1,6 @@
 """Master: punkt startowy aplikacji – składa warstwę danych, serwer API i klienta web.
 
-Uruchomienie:  uvicorn app.main:app --reload   (najpierw: python -m scripts.seed)
+Uruchomienie:  uvicorn app.main:create_app --factory   (najpierw: python -m scripts.seed)
 """
 import os
 from pathlib import Path
@@ -41,5 +41,3 @@ def create_app(database_url: str | None = None) -> FastAPI:
     app.mount("/", StaticFiles(directory=CLIENT_DIR, html=True), name="client")
     return app
 
-
-app = create_app()

@@ -2,12 +2,32 @@
 
 Każda tabela biznesowa ma tenant_id (firma kurierska-dzierżawca). Kwoty są w groszach.
 """
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 
 from sqlalchemy import CheckConstraint, Date, DateTime, Float, ForeignKey, Index, Integer, String, Text
+from sqlalchemy.types import TypeDecorator
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
+
+
+class UTCDateTime(TypeDecorator):
+    """Znacznik czasu przechowywany jako UTC i zawsze zwracany ze strefą UTC.
+
+    SQLite nie przechowuje strefy czasowej; bez tej klasy odczytany czas był „naiwny”
+    i klient interpretował go jako czas lokalny (BUG-02)."""
+    impl = DateTime
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        if value is None:
+            return None
+        if value.tzinfo is None:
+            raise ValueError("znacznik czasu musi mieć strefę czasową")
+        return value.astimezone(timezone.utc).replace(tzinfo=None)
+
+    def process_result_value(self, value, dialect):
+        return None if value is None else value.replace(tzinfo=timezone.utc)
 
 
 class Tenant(Base):
@@ -67,7 +87,7 @@ class Order(Base):
     cod_grosze: Mapped[int] = mapped_column(Integer, default=0)
     price_grosze: Mapped[int] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(20))
-    created_at: Mapped[datetime] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
     history: Mapped[list["StatusHistory"]] = relationship(back_populates="order", order_by="StatusHistory.id")
 
@@ -78,7 +98,7 @@ class StatusHistory(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"))
     status: Mapped[str] = mapped_column(String(20))
-    changed_at: Mapped[datetime] = mapped_column(DateTime)
+    changed_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
     order: Mapped[Order] = relationship(back_populates="history")
 
@@ -101,5 +121,5 @@ class OutboxEvent(Base):
     tenant_id: Mapped[str] = mapped_column(String(40))
     type: Mapped[str] = mapped_column(String(60))
     payload: Mapped[str] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(DateTime)
-    published_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    published_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)

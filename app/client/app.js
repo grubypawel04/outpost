@@ -11,6 +11,15 @@ const NEXT = {
 };
 const zl = (grosze) => (grosze / 100).toFixed(2).replace(".", ",") + " zł";
 
+// Liczba wpisana po polsku („45,50”) lub z kropką. Błędny zapis zgłasza wyjątek
+// zamiast cicho zamieniać się na 0 (BUG-01).
+function parseDecimal(text, label, decimals) {
+  const t = String(text).trim().replace(/\s/g, "").replace(",", ".");
+  const re = new RegExp(`^[0-9]+([.][0-9]{1,${decimals}})?$`);
+  if (t === "" || !re.test(t)) throw new Error(`${label}: podaj liczbę, np. ${decimals === 2 ? "45,50" : "2,5"}`);
+  return Number(t);
+}
+
 class ApiClient {
   constructor() { this.token = sessionStorage.getItem("token"); }
   async call(method, path, body) {
@@ -43,11 +52,15 @@ class OrdersViewModel {
   static toRequest(form) {
     return {
       receiver: form.receiver.value, phone: form.phone.value.trim(), zip: form.zip.value.trim(),
-      size: form.size.value, weight_kg: Number(form.weight_kg.value),
-      cod_grosze: Math.round(Number(form.cod.value || 0) * 100),
+      size: form.size.value, weight_kg: parseDecimal(form.weight_kg.value, "Waga", 1),
+      cod_grosze: Math.round(parseDecimal(form.cod.value || "0", "Pobranie", 2) * 100),
     };
   }
-  async refresh() { this.orders = await this.api.call("GET", "/api/orders"); }
+  async refresh() {
+    this.orders = [];  // przy błędzie nie pokazujemy starych danych (BUG-06)
+    this.orders = await this.api.call("GET", "/api/orders");
+  }
+  clear() { this.orders = []; }
   quote(req) { return this.api.call("POST", "/api/orders/quote", req); }
   async create(req) { const o = await this.api.call("POST", "/api/orders", req); await this.refresh(); return o; }
   async changeStatus(id, status) { await this.api.call("POST", `/api/orders/${id}/status`, { status }); await this.refresh(); }
@@ -57,11 +70,13 @@ class PlanningViewModel {
   constructor(api) { this.api = api; this.days = []; this.factor = 1; this.mape = null; }
   async refresh(factor = this.factor) {
     this.factor = factor;
+    this.days = []; this.mape = null;  // przy błędzie (np. 403) tabela ma być pusta (BUG-06)
     const r = await this.api.call("GET", `/api/planning/plan?horizon=14&volume_factor=${factor}`);
     this.days = r.days;
     try { this.mape = (await this.api.call("GET", "/api/planning/accuracy?weeks=4")).mape_percent; } catch { this.mape = null; }
   }
   importCsv(text) { return this.api.call("POST", "/api/planning/history", { csv: text }); }
+  clear() { this.days = []; this.mape = null; this.factor = 1; }
 }
 
 class TrackingViewModel {
@@ -79,12 +94,18 @@ const trackVm = new TrackingViewModel(api);
 
 function show(view) {
   for (const v of ["login", "orders", "planning", "tracking"]) $(`view-${v}`).hidden = v !== view;
-  if (view === "orders") ordersVm.refresh().then(renderOrders).catch((e) => ($("order-error").textContent = e.message));
-  if (view === "planning") planVm.refresh().then(renderPlan).catch((e) => ($("plan-error").textContent = e.message));
+  if (view === "orders") ordersVm.refresh().then(renderOrders)
+    .catch((e) => { renderOrders(); $("order-error").textContent = e.message; });
+  if (view === "planning") planVm.refresh().then(renderPlan)
+    .catch((e) => { renderPlan(); $("plan-error").textContent = e.message; });
 }
 
 function renderHeader() {
   $("nav").hidden = !session.me;
+  // przyciski widoczne tylko dla ról, które mają dostęp do danego ekranu
+  document.querySelectorAll("[data-roles]").forEach((b) => {
+    b.hidden = !session.me || !b.dataset.roles.split(",").some((r) => session.me.roles.includes(r));
+  });
   $("who").textContent = session.me ? `${session.me.tenant_name} · ${session.me.email} (${session.me.roles.join(", ")})` : "";
 }
 
@@ -129,7 +150,15 @@ $("login-form").onsubmit = async (e) => {
     renderHeader(); show("orders");
   } catch (err) { $("login-error").textContent = err.message; }
 };
-$("logout").onclick = () => { session.logout(); renderHeader(); show("login"); };
+$("logout").onclick = () => {
+  // wylogowanie czyści stan wszystkich ekranów, żeby kolejna osoba nie zobaczyła cudzych danych (BUG-06)
+  session.logout(); ordersVm.clear(); planVm.clear();
+  renderOrders(); renderPlan(); $("track-history").innerHTML = ""; $("quote-result").textContent = "";
+  for (const f of ["login-form", "order-form", "plan-form", "track-form"]) $(f).reset();  // BUG-07
+  for (const e of ["login-error", "order-error", "plan-error", "track-error", "import-result"]) $(e).textContent = "";
+  $("csv").value = "";
+  renderHeader(); show("login");
+};
 $("go-tracking").onclick = (e) => { e.preventDefault(); show("tracking"); };
 document.querySelectorAll("#nav [data-view]").forEach((b) => (b.onclick = () => show(b.dataset.view)));
 

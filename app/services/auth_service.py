@@ -1,13 +1,29 @@
 """Uwierzytelnianie: hasła PBKDF2-SHA256 i tokeny JWT z tenant_id oraz rolami."""
 import hashlib
 import hmac
+import logging
 import os
 import secrets
 from datetime import datetime, timedelta, timezone
 
 import jwt
 
-SECRET = os.environ.get("OUTPOST_SECRET", "dev-secret-zmien-w-produkcji")
+MIN_SECRET_BYTES = 32  # HS256 wymaga klucza co najmniej 256-bitowego (RFC 7518, p. 3.2)
+
+
+def _load_secret() -> str:
+    """Sekret z OUTPOST_SECRET; bez niej losowy sekret na czas działania procesu (BUG-04)."""
+    secret = os.environ.get("OUTPOST_SECRET")
+    if secret is None:
+        logging.getLogger("outpost").warning("Brak OUTPOST_SECRET – wygenerowano losowy sekret JWT "
+                                             "(tokeny stracą ważność po restarcie serwera).")
+        return secrets.token_urlsafe(48)
+    if len(secret.encode()) < MIN_SECRET_BYTES:
+        raise RuntimeError(f"OUTPOST_SECRET musi mieć co najmniej {MIN_SECRET_BYTES} bajty")
+    return secret
+
+
+SECRET = _load_secret()
 ALGORITHM = "HS256"
 TOKEN_HOURS = 8
 ITERATIONS = 200_000

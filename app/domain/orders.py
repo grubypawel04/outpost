@@ -47,6 +47,15 @@ class Conflict(DomainError):
     pass
 
 
+def normalize_phone(raw: str) -> str:
+    """Usuwa spacje, myślniki i nawiasy oraz prefiks +48/0048 (BUG-03)."""
+    digits = re.sub(r"[\s\-()]", "", raw)
+    for prefix in ("+48", "0048"):
+        if digits.startswith(prefix) and len(digits) == len(prefix) + 9:
+            digits = digits[len(prefix):]
+    return digits
+
+
 @dataclass(frozen=True)
 class NewOrder:
     receiver: str
@@ -55,6 +64,13 @@ class NewOrder:
     size: str
     weight_kg: float
     cod_grosze: int = 0
+
+    @classmethod
+    def from_input(cls, receiver: str, phone: str, zip_code: str, size: str, weight_kg: float,
+                   cod_grosze: int = 0) -> "NewOrder":
+        """Tworzy zamówienie z danych wpisanych przez człowieka (normalizuje zapis)."""
+        return cls(receiver.strip(), normalize_phone(phone), zip_code.strip(), size.strip().upper(),
+                   weight_kg, cod_grosze)
 
     def validate(self) -> None:
         if not self.receiver.strip():

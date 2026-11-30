@@ -1,0 +1,71 @@
+FFFFFFFFFFF.FFF                                                          [100%]
+================================== FAILURES ===================================
+E   assert (None is not None)
+     +  where None = <built-in method utcoffset of datetime.datetime object at 0x00000120CD3D0DB0>()
+     +    where <built-in method utcoffset of datetime.datetime object at 0x00000120CD3D0DB0> = datetime.datetime(2026, 11, 30, 18, 10, 47, 651218).utcoffset
+C:\Users\pawel\AppData\Local\Temp\claude\95171edb1c5a54e8\f4140692-c049-4190-b04b-7a7566441dab\scratchpad\v01run\tests\test_regression.py:24: assert (None is not None)
+E   Failed: DID NOT RAISE Exception
+C:\Users\pawel\AppData\Local\Temp\claude\95171edb1c5a54e8\f4140692-c049-4190-b04b-7a7566441dab\scratchpad\v01run\tests\test_regression.py:33: Failed: DID NOT RAISE Exception
+E   ImportError: cannot import name 'normalize_phone' from 'app.domain.orders' (C:\Users\pawel\AppData\Local\Temp\claude\95171edb1c5a54e8\f4140692-c049-4190-b04b-7a7566441dab\scratchpad\v01run\app\domain\orders.py)
+C:\Users\pawel\AppData\Local\Temp\claude\95171edb1c5a54e8\f4140692-c049-4190-b04b-7a7566441dab\scratchpad\v01run\tests\test_regression.py:40: ImportError: cannot import name 'normalize_phone' from 'app.domain.orders' (C:\Users\pawel\AppData\Local\Temp\claude\95171edb1c5a54e8\f4140692-c049-4190-b04b-7a7566441dab\scratchpad\v01run\app\domain\orders.py)
+E   ImportError: cannot import name 'normalize_phone' from 'app.domain.orders' (C:\Users\pawel\AppData\Local\Temp\claude\95171edb1c5a54e8\f4140692-c049-4190-b04b-7a7566441dab\scratchpad\v01run\app\domain\orders.py)
+C:\Users\pawel\AppData\Local\Temp\claude\95171edb1c5a54e8\f4140692-c049-4190-b04b-7a7566441dab\scratchpad\v01run\tests\test_regression.py:40: ImportError: cannot import name 'normalize_phone' from 'app.domain.orders' (C:\Users\pawel\AppData\Local\Temp\claude\95171edb1c5a54e8\f4140692-c049-4190-b04b-7a7566441dab\scratchpad\v01run\app\domain\orders.py)
+E   ImportError: cannot import name 'normalize_phone' from 'app.domain.orders' (C:\Users\pawel\AppData\Local\Temp\claude\95171edb1c5a54e8\f4140692-c049-4190-b04b-7a7566441dab\scratchpad\v01run\app\domain\orders.py)
+C:\Users\pawel\AppData\Local\Temp\claude\95171edb1c5a54e8\f4140692-c049-4190-b04b-7a7566441dab\scratchpad\v01run\tests\test_regression.py:40: ImportError: cannot import name 'normalize_phone' from 'app.domain.orders' (C:\Users\pawel\AppData\Local\Temp\claude\95171edb1c5a54e8\f4140692-c049-4190-b04b-7a7566441dab\scratchpad\v01run\app\domain\orders.py)
+E   ImportError: cannot import name 'normalize_phone' from 'app.domain.orders' (C:\Users\pawel\AppData\Local\Temp\claude\95171edb1c5a54e8\f4140692-c049-4190-b04b-7a7566441dab\scratchpad\v01run\app\domain\orders.py)
+C:\Users\pawel\AppData\Local\Temp\claude\95171edb1c5a54e8\f4140692-c049-4190-b04b-7a7566441dab\scratchpad\v01run\tests\test_regression.py:40: ImportError: cannot import name 'normalize_phone' from 'app.domain.orders' (C:\Users\pawel\AppData\Local\Temp\claude\95171edb1c5a54e8\f4140692-c049-4190-b04b-7a7566441dab\scratchpad\v01run\app\domain\orders.py)
+E   ImportError: cannot import name 'normalize_phone' from 'app.domain.orders' (C:\Users\pawel\AppData\Local\Temp\claude\95171edb1c5a54e8\f4140692-c049-4190-b04b-7a7566441dab\scratchpad\v01run\app\domain\orders.py)
+C:\Users\pawel\AppData\Local\Temp\claude\95171edb1c5a54e8\f4140692-c049-4190-b04b-7a7566441dab\scratchpad\v01run\tests\test_regression.py:40: ImportError: cannot import name 'normalize_phone' from 'app.domain.orders' (C:\Users\pawel\AppData\Local\Temp\claude\95171edb1c5a54e8\f4140692-c049-4190-b04b-7a7566441dab\scratchpad\v01run\app\domain\orders.py)
+E   AttributeError: type object 'NewOrder' has no attribute 'from_input'
+C:\Users\pawel\AppData\Local\Temp\claude\95171edb1c5a54e8\f4140692-c049-4190-b04b-7a7566441dab\scratchpad\v01run\tests\test_regression.py:48: AttributeError: type object 'NewOrder' has no attribute 'from_input'
+E   AttributeError: type object 'NewOrder' has no attribute 'from_input'
+C:\Users\pawel\AppData\Local\Temp\claude\95171edb1c5a54e8\f4140692-c049-4190-b04b-7a7566441dab\scratchpad\v01run\tests\test_regression.py:48: AttributeError: type object 'NewOrder' has no attribute 'from_input'
+E   AttributeError: type object 'NewOrder' has no attribute 'from_input'
+C:\Users\pawel\AppData\Local\Temp\claude\95171edb1c5a54e8\f4140692-c049-4190-b04b-7a7566441dab\scratchpad\v01run\tests\test_regression.py:48: AttributeError: type object 'NewOrder' has no attribute 'from_input'
+E   AssertionError: {"detail":"wymagane 9 cyfr","field":"phone"}
+    assert 422 == 201
+     +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+C:\Users\pawel\AppData\Local\Temp\claude\95171edb1c5a54e8\f4140692-c049-4190-b04b-7a7566441dab\scratchpad\v01run\tests\test_regression.py:53: AssertionError: {"detail":"wymagane 9 cyfr","field":"phone"}
+E   AttributeError: module 'app.services.auth_service' has no attribute 'MIN_SECRET_BYTES'
+C:\Users\pawel\AppData\Local\Temp\claude\95171edb1c5a54e8\f4140692-c049-4190-b04b-7a7566441dab\scratchpad\v01run\tests\test_regression.py:65: AttributeError: module 'app.services.auth_service' has no attribute 'MIN_SECRET_BYTES'
+E   AttributeError: module 'app.services.auth_service' has no attribute '_load_secret'
+C:\Users\pawel\AppData\Local\Temp\claude\95171edb1c5a54e8\f4140692-c049-4190-b04b-7a7566441dab\scratchpad\v01run\tests\test_regression.py:76: AttributeError: module 'app.services.auth_service' has no attribute '_load_secret'
+E   AssertionError: assert [WindowsPath(.../outpost.db')] == []
+      
+      Left contains one more item: WindowsPath('C:/Users/pawel/AppData/Local/Temp/pytest-of-pawel/pytest-2/test_import_has_no_side_effect0/outpost.db')
+      Use -v to get more diff
+C:\Users\pawel\AppData\Local\Temp\claude\95171edb1c5a54e8\f4140692-c049-4190-b04b-7a7566441dab\scratchpad\v01run\tests\test_regression.py:84: AssertionError: assert [WindowsPath(.../outpost.db')] == []
+============================== warnings summary ===============================
+..\..\..\..\..\..\..\..\Documents\Studia\SEM 5\Inżynieria oprogramowania\Projekt\outpost\.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\pawel\Documents\Studia\SEM 5\Inżynieria oprogramowania\Projekt\outpost\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_regression.py::test_tracking_times_are_utc_aware
+tests/test_regression.py::test_api_accepts_phone_with_spaces
+tests/test_regression.py::test_cod_changes_price
+  C:\Users\pawel\Documents\Studia\SEM 5\Inżynieria oprogramowania\Projekt\outpost\.venv\Lib\site-packages\jwt\api_jwt.py:149: InsecureKeyLengthWarning: The HMAC key is 28 bytes long, which is below the minimum recommended length of 32 bytes for SHA256. See RFC 7518 Section 3.2.
+    return self._jws.encode(
+
+tests/test_regression.py::test_tracking_times_are_utc_aware
+tests/test_regression.py::test_api_accepts_phone_with_spaces
+tests/test_regression.py::test_cod_changes_price
+  C:\Users\pawel\Documents\Studia\SEM 5\Inżynieria oprogramowania\Projekt\outpost\.venv\Lib\site-packages\jwt\api_jwt.py:370: InsecureKeyLengthWarning: The HMAC key is 28 bytes long, which is below the minimum recommended length of 32 bytes for SHA256. See RFC 7518 Section 3.2.
+    decoded = self.decode_complete(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_regression.py::test_tracking_times_are_utc_aware - assert (...
+FAILED tests/test_regression.py::test_naive_datetime_is_refused - Failed: DID...
+FAILED tests/test_regression.py::test_phone_is_normalized[600 100 200] - Impo...
+FAILED tests/test_regression.py::test_phone_is_normalized[600-100-200] - Impo...
+FAILED tests/test_regression.py::test_phone_is_normalized[+48 600 100 200] - ...
+FAILED tests/test_regression.py::test_phone_is_normalized[0048600100200] - Im...
+FAILED tests/test_regression.py::test_phone_is_normalized[ 600100200 ] - Impo...
+FAILED tests/test_regression.py::test_bad_phone_still_rejected[+49 600 100 200]
+FAILED tests/test_regression.py::test_bad_phone_still_rejected[600 100 20] - ...
+FAILED tests/test_regression.py::test_bad_phone_still_rejected[600a100200] - ...
+FAILED tests/test_regression.py::test_api_accepts_phone_with_spaces - Asserti...
+FAILED tests/test_regression.py::test_jwt_secret_long_enough_and_no_warning
+FAILED tests/test_regression.py::test_short_secret_from_env_is_refused - Attr...
+FAILED tests/test_regression.py::test_import_has_no_side_effects - AssertionE...
+14 failed, 1 passed, 7 warnings in 1.64s

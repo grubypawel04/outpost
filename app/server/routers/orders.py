@@ -14,7 +14,7 @@ STATUS_ROLES = ("owner", "dispatcher", "warehouse", "courier")
 
 
 def _new(body: OrderIn) -> NewOrder:
-    return NewOrder(body.receiver, body.phone, body.zip, body.size, body.weight_kg, body.cod_grosze)
+    return NewOrder.from_input(body.receiver, body.phone, body.zip, body.size, body.weight_kg, body.cod_grosze)
 
 
 @router.post("/orders/quote", response_model=QuoteOut)
